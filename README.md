@@ -1,76 +1,76 @@
-# 🛡️ Bot CCSRV Wazuh (SOC)
+# 🛡️ CCSRV Wazuh Bot (SOC)
 
-Este repositório contém o **Bot CCSRV**, uma interface de Comando e Controle (C2) via Telegram desenvolvida em Python para gerenciar e interagir com o **Wazuh SIEM**. O bot atua como um braço de operações de SOC (Security Operations Center), permitindo a execução de ações críticas de resposta a incidentes diretamente pelo celular ou desktop, de forma rápida e autenticada.
-
----
-
-## 🎯 Funcionalidades
-
-O bot possui um menu interativo completo e seguro, restrito apenas a usuários autorizados (IDs do Telegram configurados). As principais funcionalidades são:
-
-* **🖥️ Listar Agentes:** Retorna o status atual, ID e IP de todos os agentes conectados ao Wazuh Manager.
-* **🔄 Reiniciar Serviço:** Permite enviar um comando para reiniciar serviços específicos (ex: `nginx`, `apache2`) em um agente ou no próprio servidor local.
-* **🚫 Bloquear IP:** Bloqueia um endereço IP malicioso no firewall do agente alvo.
-* **🔓 Desbloquear IP:** Remove o bloqueio de um IP previamente banido.
-* **♻️ Reiniciar Agente Wazuh:** Força o restart do serviço do Wazuh no endpoint selecionado.
-* **⚠️ Reiniciar Servidor (Reboot):** Aciona o reboot completo do sistema operacional do agente ou do servidor principal, com alertas de dupla confirmação de segurança.
-* **📝 Auditoria e Logs:** Todas as ações executadas pelo bot (sucesso, falha ou cancelamento) são registradas detalhadamente em `/var/ossec/integrations/ccsrv-actions.log`.
+This repository contains the **CCSRV Bot**, a Command and Control (C2) interface via Telegram developed in Python to manage and interact with the **Wazuh SIEM**. The bot acts as an extension for SOC (Security Operations Center) operations, allowing the execution of critical incident response actions directly from a mobile or desktop device, quickly and authenticated.
 
 ---
 
-## ⚙️ Como Funciona e Requisitos dos Agentes (Active Response)
+## 🎯 Features
 
-O bot não se conecta via SSH aos endpoints. Em vez disso, ele utiliza o utilitário nativo do Wazuh Manager (`/var/ossec/bin/agent_control`) para despachar comandos de **Active Response** (AR) para os agentes. 
+The bot features a complete and secure interactive menu, restricted only to authorized users (configured Telegram IDs). The main features are:
 
-Para que os comandos de bloqueio, reinício de serviço e reboot do servidor funcionem corretamente, **é estritamente necessário configurar os scripts de resposta ativa (`.sh`) em cada agente (ou incluí-los no momento do setup da máquina).**
-
-O bot envia os seguintes comandos que devem estar mapeados no `ossec.conf` (Manager e Agentes) e existir no diretório `/var/ossec/active-response/bin/` dos endpoints:
-
-* `restart-service0` → Script para dar restart em serviços do SO.
-* `firewall-drop2592000` → Script padrão do Wazuh para bloqueio de IP.
-* `unblock-ip0` → Script para remover regras de bloqueio.
-* `reiniciar-servidor0` → Script `.sh` contendo o comando de reboot (ex: `shutdown -r now` ou `reboot`).
-
-*Dica: Você pode automatizar a entrega desses scripts `.sh` via Ansible, Chef ou no script de provisionamento do seu ambiente.*
+* **🖥️ List Agents:** Returns the current status, ID, and IP of all agents connected to the Wazuh Manager.
+* **🔄 Restart Service:** Allows sending a command to restart specific services (e.g., `nginx`, `apache2`) on an agent or the local server itself.
+* **🚫 Block IP:** Blocks a malicious IP address on the target agent's firewall.
+* **🔓 Unblock IP:** Removes the block of a previously banned IP.
+* **♻️ Restart Wazuh Agent:** Forces a restart of the Wazuh service on the selected endpoint.
+* **⚠️ Restart Server (Reboot):** Triggers a full operating system reboot of the agent or the main server, with dual security confirmation alerts.
+* **📝 Audit and Logs:** All actions executed by the bot (success, failure, or cancellation) are logged in detail at `/var/ossec/integrations/ccsrv-actions.log`.
 
 ---
 
-## 🚀 Instalação e Configuração (Manager)
+## ⚙️ How it Works and Agent Requirements (Active Response)
 
-### 1. Preparando o Ambiente Python
-Recomenda-se rodar o bot utilizando um ambiente virtual (venv) para isolar as bibliotecas.
+The bot does not connect via SSH to the endpoints. Instead, it uses the native Wazuh Manager utility (`/var/ossec/bin/agent_control`) to dispatch **Active Response** (AR) commands to the agents. 
+
+For the block, service restart, and server reboot commands to work properly, **it is strictly necessary to configure the active response scripts (`.sh`) on each agent (or include them during the machine setup).**
+
+The bot sends the following commands which must be mapped in the `ossec.conf` (Manager and Agents) and exist in the `/var/ossec/active-response/bin/` directory of the endpoints:
+
+* `restart-service0` → Script to restart OS services.
+* `firewall-drop2592000` → Default Wazuh script for IP blocking.
+* `unblock-ip0` → Script to remove blocking rules.
+* `reiniciar-servidor0` → `.sh` script containing the reboot command (e.g., `shutdown -r now` or `reboot`).
+
+*Tip: You can automate the delivery of these `.sh` scripts via Ansible, Chef, or in your environment's provisioning script.*
+
+---
+
+## 🚀 Installation and Configuration (Manager)
+
+### 1. Preparing the Python Environment
+It is recommended to run the bot using a virtual environment (venv) to isolate dependencies.
 
 ```bash
-# Atualize e instale o venv caso não tenha
+# Update and install venv if you don't have it
 sudo apt update && sudo apt install python3-venv -y
 
-# Crie o ambiente virtual
+# Create the virtual environment
 sudo python3 -m venv /opt/ccsrv-venv
 
-# Ative e instale o pacote do Telegram
+# Activate and install the Telegram package
 source /opt/ccsrv-venv/bin/activate
 pip install python-telegram-bot
 deactivate
 ```
 
-### 2. Configurando o Script
-1. Clone este repositório no seu servidor Wazuh Manager.
-2. Edite o arquivo `ccsrv.py` e altere as seguintes variáveis:
-   * `TELEGRAM_TOKEN = "SEU_TOKEN_AQUI"` (Gerado pelo @BotFather).
-   * `ALLOWED_USERS = [123456789, 987654321]` (IDs dos usuários do Telegram autorizados a operar o bot).
+### 2. Configuring the Script
+1. Clone this repository on your Wazuh Manager server.
+2. Edit the `ccsrv.py` file and change the following variables:
+   * `TELEGRAM_TOKEN = "YOUR_TOKEN_HERE"` (Generated by @BotFather).
+   * `ALLOWED_USERS = [123456789, 987654321]` (IDs of Telegram users authorized to operate the bot).
    * `ACTION_LOG_FILE = "/var/ossec/integrations/ccsrv-actions.log"`
-3. Mova o script para o diretório de integrações do Wazuh (por exemplo `/var/ossec/integrations/ccsrv.py`).
+3. Move the script to the Wazuh integrations directory (e.g., `/var/ossec/integrations/ccsrv.py`).
 
-### 3. Criando o Serviço de Inicialização (Systemd)
+### 3. Creating the Startup Service (Systemd)
 
-Para garantir que o bot rode em segundo plano, inicie automaticamente com o servidor e seja reiniciado em caso de falha, crie um arquivo de serviço do `systemd`.
+To ensure the bot runs in the background, starts automatically with the server, and restarts in case of failure, create a systemd service file.
 
-Crie o arquivo:
+Create the file:
 ```bash
 sudo nano /etc/systemd/system/ccsrv-bot.service
 ```
 
-Cole a configuração abaixo:
+Paste the configuration below:
 
 ```ini
 [Unit]
@@ -88,9 +88,9 @@ RestartSec=5
 WantedBy=multi-user.target
 ```
 
-### 4. Iniciando o Bot
+### 4. Starting the Bot
 
-Recarregue os daemons do systemd, ative e inicie o serviço:
+Reload the systemd daemons, enable, and start the service:
 
 ```bash
 sudo systemctl daemon-reload
@@ -98,9 +98,9 @@ sudo systemctl enable ccsrv-bot.service
 sudo systemctl start ccsrv-bot.service
 ```
 
-Verifique o status para garantir que está rodando sem erros:
+Check the status to ensure it is running without errors:
 ```bash
 sudo systemctl status ccsrv-bot.service
 ```
 
-Agora basta ir no Telegram, abrir a conversa com seu bot e digitar `/start`!
+Now just go to Telegram, open the chat with your bot, and type `/start`!
